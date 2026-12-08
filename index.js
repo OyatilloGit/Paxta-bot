@@ -158,7 +158,7 @@ http.createServer((req, res) => {
     return;
   }
   fs.readFile(path.join(__dirname, 'public', 'index.html'), (e, c) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(e ? 'Yuklanmoqda...' : c); });
-}).listen(3000, () => console.log('🌐 Server 3000-portda tayyor!'));
+}).listen(process.env.PORT || 3000, () => console.log('🌐 Server 3000-portda tayyor!'));
 
 async function handle(u) {
   const biz = u.business_connection?.id || u.business_message?.business_connection_id;
@@ -183,7 +183,8 @@ async function handle(u) {
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
   if (txt.startsWith('/start')) {
     const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
-    const curUrl = fs.readFileSync('.env', 'utf8').match(/WEBAPP_URL=(.*)/)?.[1]?.trim() || WEBAPP_URL;
+    const curUrl = process.env.WEBAPP_URL || WEBAPP_URL;
+return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}` } }]] } });
     return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}&name=${encodeURIComponent(m.from.first_name||'User')}&user=${encodeURIComponent(m.from.username||'')}` } }]] } });
   }
 }
