@@ -185,12 +185,21 @@ async function handle(u) {
     const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
     const curUrl = process.env.WEBAPP_URL || WEBAPP_URL;
 return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}` } }]] } });
-    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}&name=${encodeURIComponent(m.from.first_name||'User')}&user=${encodeURIComponent(m.from.username||'')}` } }]] } });
   }
 }
 
 (async () => {
-  while (true) { try { const me = await call('getMe'); console.log('✅ Bot ulandi: @' + me.username); break; } catch (e) { console.log('⏳ Internet/DNS kutilmoqda...'); await new Promise(r => setTimeout(r, 3000)); } }
+  await call('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
+  while (true) {
+    try { const me = await call('getMe'); console.log('✅ Bot ulandi: @' + me.username); break; }
+    catch { await new Promise(r => setTimeout(r, 3000)); }
+  }
   let off;
-  while (true) { try { const ups = await call('getUpdates', { offset: off, timeout: 10 }); for (const u of ups) { off = u.update_id + 1; console.log("📩 Xabar:", u.message?.text); await handle(u).catch(e => console.error("❌ XATO:", e.message)); } } catch { await new Promise(r => setTimeout(r, 2000)); } }
+  while (true) {
+    try {
+      const ups = await call('getUpdates', { offset: off, timeout: 5 });
+      for (const u of ups) { off = u.update_id + 1; await handle(u).catch(() => {}); }
+    } catch { await new Promise(r => setTimeout(r, 1500)); }
+  }
 })();
+
