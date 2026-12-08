@@ -182,10 +182,12 @@ async function handle(u) {
   }
 
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
-    if (txt.startsWith('/start') || txt === '/market' || txt.includes('Market')) {
-    const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
-    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}! 👋\n\n🚀 Marketni ochish uchun havola:\nhttps://vercel.app{fid}` });
-    }
+    if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
+  if (txt.startsWith('/start')) {
+    const uStart = getUser(fid); uStart.name = m.from.first_name || 'User'; uStart.username = m.from.username || ''; save();
+    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}! 👋\n\n🚀 Marketni ochish:\nhttps://vercel.app{fid}` });
+  }
+  
   
 (async () => {
   await call('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
