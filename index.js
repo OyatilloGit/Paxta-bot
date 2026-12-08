@@ -190,16 +190,28 @@ async function handle(u) {
 }
 
 (async () => {
-  const whUrl = (process.env.WEBAPP_URL || "https://onrender.com") + "/webhook";
+  await call('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
   while (true) {
     try {
-      const me = await call("getMe");
-      await call("setWebhook", { url: whUrl });
-      console.log("✅ BULUT BOT ULANDI: @" + me.username);
+      const me = await call('getMe');
+      console.log('✅ BULUT BOT ULANDI: @' + me.username);
       break;
     } catch (e) {
-      console.log("❌ API XATO:", e.message);
+      console.log('❌ API XATO:', e.message);
       await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+  let off;
+  while (true) {
+    try {
+      const ups = await call('getUpdates', { offset: off, timeout: 10 });
+      for (const u of ups) {
+        off = u.update_id + 1;
+        await handle(u).catch(e => console.error('❌ XATO:', e.message));
+      }
+    } catch (e) {
+      console.log('⚠️ Polling:', e.message);
+      await new Promise(r => setTimeout(r, 2000));
     }
   }
 })();
