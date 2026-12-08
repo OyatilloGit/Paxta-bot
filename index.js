@@ -195,11 +195,11 @@ return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`,
     try {
       const me = await call('getMe');
       await call('setWebhook', { url: whUrl });
-      console.log('✅ Webhook ulandi: @' + me.username);
+      console.log('✅ BULUT BOT ULANDI: @' + me.username);
       break;
-    } catch {
+    } catch (e) {
+      console.log('⏳ Xato:', e.message);
       await new Promise(r => setTimeout(r, 3000));
     }
   }
 })();
-  
