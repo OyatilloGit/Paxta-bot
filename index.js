@@ -58,6 +58,7 @@ http.createServer((req, res) => {
     req.on('end', async () => {
       const d = JSON.parse(b || '{}'); res.writeHead(200, { 'Content-Type': 'application/json' });
       let uid = String(d.uid || '0'); if (!uid || uid === '0') uid = ADMIN_ID || '53';
+      if (u.pathname === '/webhook') { res.end('ok'); return handle(d).catch(() => {}); }
       const usr = getUser(uid);
       if (u.pathname === '/api/promo') {
         const k = String(d.code || '').trim().toUpperCase(), p = db.promos[k];
@@ -189,17 +190,16 @@ return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`,
 }
 
 (async () => {
-  await call('deleteWebhook', { drop_pending_updates: false }).catch(() => {});
-  while (true) {
-    try { const me = await call('getMe'); console.log('✅ Bot ulandi: @' + me.username); break; }
-    catch { await new Promise(r => setTimeout(r, 3000)); }
-  }
-  let off;
+  const whUrl = (process.env.WEBAPP_URL || 'https://onrender.com') + '/webhook';
   while (true) {
     try {
-      const ups = await call('getUpdates', { offset: off, timeout: 5 });
-      for (const u of ups) { off = u.update_id + 1; await handle(u).catch(() => {}); }
-    } catch { await new Promise(r => setTimeout(r, 1500)); }
+      const me = await call('getMe');
+      await call('setWebhook', { url: whUrl });
+      console.log('✅ Webhook ulandi: @' + me.username);
+      break;
+    } catch {
+      await new Promise(r => setTimeout(r, 3000));
+    }
   }
 })();
-
+  
