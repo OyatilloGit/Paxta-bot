@@ -210,13 +210,19 @@ async function handle(u) {
     });
   }
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
-  if (txt.startsWith('/start')) {
+    if (txt.startsWith('/start')) {
     const uStart = getUser(fid); uStart.name = m.from.first_name || 'User'; uStart.username = m.from.username || ''; save();
+    const link = 'https://vercel.app' + fid + '&name=' + encodeURIComponent(m.from.first_name || 'User') + '&user=' + encodeURIComponent(m.from.username || '');
     return call('sendMessage', {
       chat_id: cid,
-      text: `Salom, ${m.from.first_name}! 👋\n\n🚀 Marketni ochish uchun havola:\nhttps://vercel.app{fid}&name=${encodeURIComponent(m.from.first_name || 'User')}&user=${encodeURIComponent(m.from.username || '')}`
-    });
-  }
+      text: 'Salom, ' + m.from.first_name + '! 👋\n\n🚀 Marketni ochish uchun tugmani bosing:\n' + link,
+      reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: link } }]] }
+    }).catch(() => call('sendMessage', {
+      chat_id: cid,
+      text: 'Salom, ' + m.from.first_name + '! 👋\n\n🚀 Marketni ochish uchun tugmani bosing:\n' + link,
+      reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', url: link }]] }
+    }));
+    }
 }
 
 (async () => {
