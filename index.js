@@ -183,9 +183,9 @@ async function handle(u) {
 
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
   if (txt.startsWith('/start')) {
-    const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
-    const curUrl = fs.readFileSync('.env', 'utf8').match(/WEBAPP_URL=(.*)/)?.[1]?.trim() || WEBAPP_URL;
-    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}&name=${encodeURIComponent(m.from.first_name||'User')}&user=${encodeURIComponent(m.from.username||'')}` } }]] } });
+        const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
+    const curUrl = process.env.WEBAPP_URL || WEBAPP_URL;
+    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `${curUrl}?uid=${fid}` } }]] } });
   }
 }
 
