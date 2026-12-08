@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Paxta NFT Market</title>
+  <style>
+    :root { --bg: #070b14; --surface: #161f32; --light: #26324e; --primary: #3b82f6; --green: #10b981; --star: #fbbf24; --muted: #94a3b8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    body { background: #070b14; color: #fff; padding: 12px; padding-bottom: 90px; }
+    .box { background: var(--surface); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .bal-pill { background: var(--light); padding: 8px 12px; border-radius: 12px; font-weight: bold; font-size: 13px; cursor: pointer; }
+    .switch, .sort-row { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sw-btn, .sort-btn { flex: 1; background: var(--surface); border: none; color: var(--muted); padding: 9px; border-radius: 11px; font-weight: 700; font-size: 12px; }
+    .sw-btn.active, .sort-btn.active { background: var(--primary); color: #fff; }
+    .search, .inp { width: 100%; background: var(--surface); border: 1px solid #2b3854; padding: 11px; border-radius: 12px; color: #fff; outline: none; }
+    .search { margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .card { background: var(--surface); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; }
+    .art { height: 125px; border-radius: 14px; position: relative; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; font-size: 54px; }
+    .num-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); font-size: 10px; padding: 3px 7px; border-radius: 8px; }
+    .pills-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .pill { background: var(--light); color: #cbd5e1; font-size: 10px; padding: 3px 7px; border-radius: 7px; }
+    .footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+    .buy-btn { background: var(--green); color: #fff; border: none; padding: 6px 12px; border-radius: 14px; font-weight: bold; font-size: 12px; }
+    .nav { position: fixed; bottom: 10px; left: 10px; right: 10px; background: #0f1626; border: 1px solid #23304d; border-radius: 20px; display: flex; padding: 6px; z-index: 60; }
+    .nav-btn { flex: 1; background: none; border: none; color: #8a99b5; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px; border-radius: 14px; }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .nav-btn.active { color: #60a5fa; background: rgba(59, 130, 246, 0.16); }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: flex-end; z-index: 100; }
+    .modal.open { display: flex; }
+    .modal-box { background: #141c2e; width: 100%; border-radius: 20px 20px 0 0; padding: 18px; text-align: center; }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-100px); background: #1e293b; border: 1px solid #334155; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; z-index: 9999; transition: transform 0.2s; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="appToast" class="toast"></div>
+  <div class="box header">
+    <div style="display:flex;align-items:center;gap:10px;"><div class="avatar" id="av">R</div><div><div id="un" style="font-weight:bold;">Roxman</div><div id="uh" style="font-size:12px;color:var(--muted);">@roxman</div></div></div>
+    <div class="bal-pill" onclick="openModal('m')"><span style="color:var(--star);" id="bal">⭐ 0</span> | <span style="color:#38bdf8;">+ To‘ldirish</span></div>
+  </div>
+  <div id="t-bozor">
+    <div class="switch"><button class="sw-btn active" onclick="setType('Upgraded',this)">💎 Upgraded (<span id="cu">0</span>)</button><button class="sw-btn" onclick="setType('Unupgraded',this)">🎁 Unupgraded (<span id="cn">0</span>)</button></div>
+    <input class="search" id="q" placeholder="🔍 NFT nomi yoki modeli..." oninput="render()">
+    <div class="sort-row"><button class="sort-btn active" onclick="setSort('new',this)">Yangi</button><button class="sort-btn" onclick="setSort('cheap',this)">📉 Arzon</button><button class="sort-btn" onclick="setSort('exp',this)">📈 Qimmat</button></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div id="t-gift" style="display:none;">
+    <button onclick="syncSalesOrg()" id="syncBtn" style="width:100%;background:#10b981;color:#fff;border:none;padding:12px;border-radius:12px;font-weight:bold;margin-bottom:10px;">🔄 @SalesOrg dan yangilash</button>
+    <div class="box" style="font-size:12px;color:#dbeafe;">🎁 Sovg‘angizni <a href="https://paxta.online" target="_blank" style="color:#38bdf8;font-weight:bold;">@SalesOrg</a> ga yuboring va yuqoridagi tugmani bosing!</div>
+    <div class="grid" id="mygrid"></div>
+  </div>
+  <div id="t-elon" style="display:none;">
+    <div class="box" style="display:flex;justify-content:space-between;"><b>🛒 E'lonlarim</b><span id="elonCount" style="color:var(--muted);">0 ta</span></div>
+    <div class="grid" id="elongrid"></div>
+  </div>
+  <div id="t-hamyon" style="display:none;">
+    <div class="box" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="color:var(--muted);font-size:12px;">Balansingiz</div><div style="color:var(--star);font-size:24px;font-weight:bold;" id="wbal">⭐ 0</div></div><button onclick="openModal('m')" style="background:var(--primary);color:#fff;border:none;padding:11px 18px;border-radius:12px;font-weight:bold;">+ To‘ldirish</button></div>
+    <div class="box"><b style="font-size:14px;display:block;margin-bottom:10px;">🎁 Promokod faollashtirish</b><div style="display:flex;gap:8px;"><input id="promoInput" class="inp" type="text" placeholder="PROMOKOD..."><button onclick="usePromo()" style="background:var(--primary);color:#fff;border:none;padding:0 16px;border-radius:12px;font-weight:bold;">Faollashtirish</button></div></div>
+    <div class="box"><b style="font-size:14px;display:block;margin-bottom:8px;">⚙️ Hisob ma'lumotlari</b><div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;"><span style="color:var(--muted);">PaxtaGram ID:</span><b id="profUid">53</b></div><div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;"><span style="color:var(--muted);">Username:</span><b id="profUname">@roxman</b></div></div>
+    <div class="box"><b style="font-size:14px;display:block;margin-bottom:10px;">🔄 Tranzaksiyalar tarixi</b><div id="histList" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="nav('bozor',this)"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Bozor</span></button>
+    <button class="nav-btn" onclick="nav('gift',this)"><svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg><span>Giftlarim</span></button>
+    <button class="nav-btn" onclick="nav('elon',this)"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span>E'lonlarim</span></button>
+    <button class="nav-btn" onclick="nav('hamyon',this)"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></button>
+  </div>
+  <div class="modal" id="m"><div class="modal-box"><h3 style="margin-bottom:10px;">⭐ Paxta Stars to‘ldirish</h3><div style="display:flex;gap:8px;margin-bottom:10px;"><input id="customStars" class="inp" type="number" placeholder="Miqdor (250)"><button onclick="inv(Number(document.getElementById('customStars').value))" style="background:var(--star);color:#000;border:none;padding:0 16px;border-radius:12px;font-weight:bold;">To‘ldirish</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;"><button onclick="inv(100)" style="background:var(--light);border:1px solid var(--star);color:#fff;padding:10px;border-radius:11px;font-weight:bold;">⭐ 100</button><button onclick="inv(300)" style="background:var(--light);border:1px solid var(--star);color:#fff;padding:10px;border-radius:11px;font-weight:bold;">⭐ 300</button><button onclick="inv(1000)" style="background:var(--light);border:1px solid var(--star);color:#fff;padding:10px;border-radius:11px;font-weight:bold;">⭐ 1000</button></div><button onclick="closeModal('m')" style="width:100%;padding:12px;background:#334155;color:#fff;border:none;border-radius:12px;">Yopish</button></div></div>
+  <div class="modal" id="sellModal"><div class="modal-box"><h3 id="sellTitle" style="margin-bottom:10px;">🏷 Sotuvga qo‘yish</h3><input id="sellPriceInput" class="inp" type="number" placeholder="Narxi (Stars)" style="margin-bottom:12px;text-align:center;"><div style="display:flex;gap:8px;"><button onclick="closeModal('sellModal')" style="flex:1;padding:12px;background:#334155;color:#fff;border:none;border-radius:12px;">Yopish</button><button id="confirmSellBtn" style="flex:2;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:12px;font-weight:bold;">Joylashtirish</button></div></div></div>
+  <div class="modal" id="withdrawModal"><div class="modal-box"><h3 id="wGiftTitle" style="margin-bottom:8px;">📤 Profilga chiqarish</h3><p style="font-size:13px;color:#fef3c7;background:rgba(251,191,36,0.12);padding:12px;border-radius:12px;margin-bottom:12px;">Chiqarish uchun <b>@SalesOrg</b> ga <b>75 Stars</b> lik gift yuboring!</p><a href="https://paxta.online" target="_blank" style="display:block;background:var(--primary);color:#fff;padding:11px;border-radius:11px;text-decoration:none;font-weight:bold;margin-bottom:12px;">📨 @SalesOrg ga o‘tish</a><div style="display:flex;gap:8px;"><button onclick="closeModal('withdrawModal')" style="flex:1;padding:12px;background:#334155;color:#fff;border:none;border-radius:12px;">Yopish</button><button id="confirmWithdrawBtn" style="flex:2;padding:12px;background:var(--green);color:#fff;border:none;border-radius:12px;font-weight:bold;">✅ Yubordim</button></div></div></div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    let uid = String(p.get('uid') || '0');
+    const name = p.get('name') || 'Roxman';
+    const user = p.get('user') ? '@' + p.get('user') : '@roxman';
+    document.getElementById('un').innerText = name;
+    document.getElementById('uh').innerText = user;
+    document.getElementById('av').innerText = name[0].toUpperCase();
+
+    let gifts = [], udata = { balance: 0, readyToSell: [], history: [] }, type = 'Upgraded', sort = 'new', toastTimer;
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function showToast(msg) {
+      const t = document.getElementById('appToast'); t.innerText = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+    }
+    async function api(url, body) {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, uid }) });
+      return await r.json();
+    }
+    function getCardBg(g) { return (g.c1 && g.c2) ? `radial-gradient(circle, ${g.c1}, ${g.c2})` : 'radial-gradient(circle, #5b8fd1, #38649e)'; }
+
+    async function load() {
+      try {
+        const r = await (await fetch('/api/data?uid=' + uid)).json();
+        if (r.uid && r.uid !== '0') { uid = String(r.uid); document.getElementById('profUid').innerText = uid; }
+        gifts = r.gifts || [];
+        udata = r.user || { balance: 0, readyToSell: [], history: [] };
+        document.getElementById('bal').innerText = '⭐ ' + udata.balance;
+        document.getElementById('wbal').innerText = '⭐ ' + udata.balance;
+        document.getElementById('cu').innerText = gifts.filter(g => g.type === 'Upgraded').length;
+        document.getElementById('cn').innerText = gifts.filter(g => g.type === 'Unupgraded').length;
+        render(); renderReady(); renderListings(); renderHistory();
+      } catch (e) {}
+    }
+
+    function render() {
+      const q = document.getElementById('q').value.toLowerCase();
+      let l = gifts.filter(g => g.type === type && (`${g.name} #${g.num}`.toLowerCase().includes(q) || (g.model || '').toLowerCase().includes(q)));
+      if (sort === 'cheap') l.sort((a, b) => a.price - b.price);
+      else if (sort === 'exp') l.sort((a, b) => b.price - a.price);
+      window.filteredGifts = l; document.getElementById('grid').innerHTML = l.map((g, idx) => {
+        const isMine = String(g.sellerId) === uid;
+        return `<div class="card" onclick="openDetail(${idx})" style="cursor:pointer;"><div class="art" style="background:${getCardBg(g)}"><span class="num-badge">#${g.num}</span><span>${g.emoji || '🎁'}</span></div><div style="font-weight:bold;font-size:15px;margin-bottom:6px;">${g.name}</div><div class="pills-row"><span class="pill">🎨 ${g.model || 'Standart'}</span><span class="pill">🌅 ${g.bg || 'Sapphire'}</span></div><div class="footer"><span style="color:var(--star);font-weight:bold;font-size:13px;">⭐ ${g.price}</span>${isMine ? '<span style="font-size:11px;color:var(--muted);">Sizniki</span>' : `<button class="buy-btn" onclick="event.stopPropagation();buyGift('${g.owned_gift_id || g.id}')">Xarid</button>`}</div></div>`;
+      }).join('') || '<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:30px;">Hozircha sotuvda NFT yo‘q.</p>';
+    }
+
+    
+    function openDetail(idx) {
+      const g = (window.filteredGifts || [])[idx];
+      if (!g) return;
+      document.getElementById("dTitle").innerText = g.name + " #" + g.num;
+      document.getElementById("dModel").innerText = g.model || "Standart";
+      document.getElementById("dPattern").innerText = g.pattern || "Bone";
+      document.getElementById("dBg").innerText = g.bg || "Sapphire";
+      document.getElementById("dLink").href = g.link || "#";
+      const btn = document.getElementById("dBuyBtn");
+      if (String(g.sellerId) === uid) btn.style.display = "none";
+      else {
+        btn.style.display = "block";
+        btn.innerText = "⭐ " + g.price + " Xarid";
+        btn.onclick = () => { closeModal("detailModal"); buyGift(g.owned_gift_id || g.id); };
+      }
+      openModal("detailModal");
+    }
+
+    async function buyGift(ogId) {
+      showToast('⏳ Xarid qilinmoqda...');
+      const r = await api('/api/buy', { giftId: ogId });
+      showToast(r.ok ? '🎉 Sotib olindi! «Giftlarim»ga qo‘shildi.' : '❌ ' + r.error);
+      if (r.ok) load();
+    }
+
+    async function syncSalesOrg() {
+      const btn = document.getElementById('syncBtn'); btn.innerText = '⏳ Tekshirilmoqda...';
+      const r = await api('/api/sync_user_gifts', {});
+      btn.innerText = '🔄 @SalesOrg dan yangilash';
+      showToast(r.ok ? '✅ Yangilandi!' : '❌ ' + r.error);
+      if (r.ok) load();
+    }
+
+    function renderReady() {
+      document.getElementById('mygrid').innerHTML = (udata.readyToSell || []).map(g => `<div class="card"><div class="art" style="background:${getCardBg(g)}"><span class="num-badge">#${g.num}</span><span>${g.emoji || '🎁'}</span></div><div style="font-weight:bold;font-size:14px;margin-bottom:8px;">${g.name}</div><div style="display:flex;gap:5px;margin-top:auto;"><button onclick="openSell('${g.owned_gift_id}','${g.name}')" style="flex:1;background:var(--primary);color:#fff;border:none;padding:8px 4px;border-radius:9px;font-weight:bold;font-size:11px;">🏷 Sotish</button><button onclick="openWithdraw('${g.owned_gift_id}','${g.name} #${g.num}')" style="flex:1;background:var(--green);color:#fff;border:none;padding:8px 4px;border-radius:9px;font-weight:bold;font-size:11px;">📤 Chiqarish</button></div></div>`).join('') || '<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:30px;">Giftlarim bo‘limi bo‘sh.</p>';
+    }
+
+    function openSell(ogId, gName) {
+      document.getElementById('sellTitle').innerText = '🏷 ' + gName; document.getElementById('sellPriceInput').value = ''; openModal('sellModal');
+      document.getElementById('confirmSellBtn').onclick = async () => {
+        const price = Number(document.getElementById('sellPriceInput').value); if (!price || price < 1) return showToast('⚠️ Narx kiriting!');
+        closeModal('sellModal'); const r = await api('/api/list_user_gift', { owned_gift_id: ogId, price });
+        showToast(r.ok ? '✅ Bozorga qo‘yildi!' : '❌ ' + r.error); if (r.ok) load();
+      };
+    }
+
+    async function openWithdraw(ogId, title) {
+      if (uid === "53" || user.toLowerCase() === "@roxman") {
+        showToast("⏳ Profilingizga chiqarilmoqda...");
+        const r = await api("/api/withdraw_gift", { owned_gift_id: ogId });
+        if (r.ok) { showToast("🎉 Profilga bepul chiqarildi!"); load(); }
+        else showToast("❌ " + r.error);
+        return;
+      }
+      document.getElementById("wGiftTitle").innerText = "📤 " + title; openModal("withdrawModal");
+      document.getElementById('confirmWithdrawBtn').onclick = async () => {
+        const b = document.getElementById('confirmWithdrawBtn'); b.innerText = '⏳ Tekshirilmoqda...'; b.disabled = true; const r = await api('/api/withdraw_gift', { owned_gift_id: ogId }); b.innerText = '✅ Yubordim'; b.disabled = false;
+        if (r.ok) { closeModal('withdrawModal'); showToast('🎉 Profilga chiqarildi!'); load(); } else showToast('⚠️ ' + r.error);
+      };
+    }
+
+    function renderListings() {
+      const myAds = gifts.filter(g => String(g.sellerId) === uid);
+      document.getElementById('elonCount').innerText = myAds.length + ' ta';
+      document.getElementById('elongrid').innerHTML = myAds.map(g => `<div class="card"><div class="art" style="background:${getCardBg(g)}"><span class="num-badge">#${g.num}</span><span>${g.emoji}</span></div><div style="font-weight:bold;font-size:14px;">${g.name}</div><div style="color:var(--star);font-size:12px;margin:4px 0 8px;">⭐ ${g.price}</div><button onclick="unlistGift('${g.owned_gift_id || g.id}')" style="width:100%;background:#ef4444;color:#fff;border:none;padding:8px;border-radius:9px;font-weight:bold;font-size:11px;margin-top:auto;">❌ Sotuvdan olish</button></div>`).join('') || '<p style="grid-column:1/-1;text-align:center;color:var(--muted);padding:30px;">E\'lonlaringiz yo‘q.</p>';
+    }
+
+    async function unlistGift(ogId) {
+      const r = await api('/api/unlist_gift', { owned_gift_id: ogId });
+      showToast(r.ok ? '✅ Sotuvdan olindi!' : '❌ ' + r.error); if (r.ok) load();
+    }
+
+    async function usePromo() {
+      const inp = document.getElementById('promoInput'), code = inp.value.trim().toUpperCase();
+      if (!code) return showToast('⚠️ Promokod kiriting!');
+      const r = await api('/api/promo', { code });
+      if (r.ok) { inp.value = ''; showToast(`🎁 +${r.amount} ⭐ qo‘shildi!`); load(); } else showToast('❌ ' + r.error);
+    }
+
+    function renderHistory() {
+      document.getElementById('histList').innerHTML = (udata.history || []).map(h => {
+        const d = new Date(h.date).toISOString().slice(0, 16).replace('T', ' '), isPlus = h.amount > 0;
+        return `<div style="background:#131926;padding:10px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:bold;font-size:13px;">${h.title}</div><div style="font-size:10px;color:var(--muted);">${d}</div></div><div style="font-weight:bold;color:${isPlus ? '#10b981' : '#ef4444'};">${isPlus ? '+' : ''}${h.amount} ⭐</div></div>`;
+      }).join('') || '<p style="text-align:center;color:var(--muted);font-size:12px;">Tarix bo‘sh.</p>';
+    }
+
+    async function inv(amount) {
+      if (!amount || amount < 1) return showToast('⚠️ Miqdorni kiriting!');
+      closeModal('m'); showToast('⏳ Chek yuborilmoqda...');
+      const r = await api('/api/invoice', { amount });
+      showToast(r.ok ? '📩 Bot chatiga to‘lov cheki yuborildi!' : '❌ ' + r.error);
+    }
+
+    function setType(t, b) { type = t; document.querySelectorAll('.sw-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); render(); }
+    function setSort(s, b) { sort = s; document.querySelectorAll('.sort-btn').forEach(x => x.classList.remove('active')); b.classList.add('active'); render(); }
+    function nav(t, b) {
+      ['bozor', 'gift', 'elon', 'hamyon'].forEach(x => document.getElementById('t-' + x).style.display = x === t ? 'block' : 'none');
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    }
+    load();
+  </script>
+
+  <div class="modal" id="detailModal"><div class="modal-box">
+    <h3 id="dTitle" style="margin-bottom:10px;"></h3>
+    <div style="background:var(--light);padding:10px;border-radius:11px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:13px;"><span>🎨 Model:</span><b id="dModel"></b></div>
+    <div style="background:var(--light);padding:10px;border-radius:11px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:13px;"><span>🌀 Naqsh:</span><b id="dPattern"></b></div>
+    <div style="background:var(--light);padding:10px;border-radius:11px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:13px;"><span>🌅 Fon:</span><b id="dBg"></b></div>
+    <a id="dLink" href="#" target="_blank" style="display:block;background:var(--light);color:#38bdf8;padding:11px;border-radius:11px;text-decoration:none;font-weight:bold;margin-bottom:10px;">🔗 NFT havolasini ko‘rish</a>
+    <div style="display:flex;gap:8px;">
+      <button onclick="closeModal('detailModal')" style="flex:1;padding:12px;background:#334155;color:#fff;border:none;border-radius:12px;">Yopish</button>
+      <button id="dBuyBtn" style="flex:2;padding:12px;background:var(--green);color:#fff;border:none;border-radius:12px;font-weight:bold;">Xarid</button>
+    </div>
+  </div></div>
+
+</body>
+</html>
