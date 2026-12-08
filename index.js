@@ -210,14 +210,18 @@ async function handle(u) {
     });
   }
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
-      if (txt.startsWith('/start')) {
+        if (txt.startsWith('/start')) {
     const uStart = getUser(fid); uStart.name = m.from.first_name || 'User'; uStart.username = m.from.username || ''; save();
-    const base = ['https://', 'paxta-bot', '.vercel.app'].join('');
+    const base = ['https://', 'paxta-bot', '.vercel.app/app'].join('');
+    const link = base + '?uid=' + fid + '&name=' + encodeURIComponent(m.from.first_name || 'User') + '&user=' + encodeURIComponent(m.from.username || '');
     return call('sendMessage', {
       chat_id: cid,
-      text: 'Salom, ' + m.from.first_name + '! 👋\n\n🚀 Marketni ochish uchun havola:\n' + base + '?uid=' + fid + '&name=' + encodeURIComponent(m.from.first_name || 'User') + '&user=' + encodeURIComponent(m.from.username || '')
-    });
+      text: 'Salom, ' + m.from.first_name + '! 👋\n\n🚀 Marketni ochish uchun pastdagi tugmani bosing:',
+      reply_markup: {
+        inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: link } }]]
       }
+    });
+        }
 }
 
 (async () => {
