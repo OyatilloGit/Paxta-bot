@@ -184,7 +184,7 @@ async function handle(u) {
   if (txt === '/id') return call('sendMessage', { chat_id: cid, text: '🆔 ID: ' + fid });
   if (txt.startsWith('/start')) {
     const uStart = getUser(fid); uStart.name = m.from.first_name || "User"; uStart.username = m.from.username || ""; save();
-    return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `https://vercel.app{fid}` } }]] } });
+        return call('sendMessage', { chat_id: cid, text: `Salom, ${m.from.first_name}!`, reply_markup: { inline_keyboard: [[{ text: '🚀 Marketni ochish', web_app: { url: `https://vercel.app{fid}` } }]] } }).catch(e => call('sendMessage', { chat_id: cid, text: '⚠️ Xato: ' + e.message }));
   }
   
 (async () => {
